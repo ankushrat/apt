@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Orders Real-time Client</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; }
+    #updates { height: 60vh; overflow:auto; border:1px solid #ddd; padding:8px; background:#fafafa; }
+    .event { padding:8px; border-bottom:1px solid #eee; }
+    .op-insert { background: #eaffea; }
+    .op-update { background: #fff8dc; }
+    .op-delete { background: #ffecec; }
+  </style>
+</head>
+<body>
+  <h1>Orders — Real-time Updates</h1>
+  <button id="snap">Fetch snapshot</button>
+  <div id="updates"></div>
+
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script>
+    const updates = document.getElementById('updates');
+    function addEvent(op, payload) {
+      const div = document.createElement('div');
+      div.className = 'event op-' + op.toLowerCase();
+      const content = `<strong>${op}</strong> — ${JSON.stringify(payload)}`;
+      div.innerHTML = content;
+      updates.prepend(div);
+    }
+
+    const socket = io(); // assumes same origin and port 3000 if served by server
+
+    socket.on('connect', () => {
+      addEvent('INFO', { msg:'connected', id: socket.id });
+      console.log('connected', socket.id);
+    });
+
+    socket.on('orders:update', (payload) => {
+      addEvent(payload.op, payload.data || payload);
+    });
+
+    socket.on('orders:snapshot', (rows) => {
+      addEvent('SNAPSHOT', { count: rows.length });
+      rows.forEach(r => addEvent('ROW', r));
+    });
+
+    document.getElementById('snap').addEventListener('click', () => {
+      socket.emit('snapshot');
+    });
+  </script>
+</body>
+</html>
